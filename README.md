@@ -29,6 +29,10 @@ passphrase, can unlock it.
 
 ## Try it
 
+**No setup: open <https://xelson431.github.io/humgram/> on two phones** (or two browser windows) and go. GitHub
+Pages serves it over real HTTPS, so phone microphones work without any certificate warning. Prefer your own copy?
+The whole app is this folder:
+
 ```bash
 cd humgram
 npm run serve            # → http://localhost:8080
