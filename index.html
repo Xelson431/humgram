@@ -26,7 +26,7 @@
           <span class="eyebrow">Encrypted radio for your words</span>
         </div>
         <h1 id="gate-title" class="gate__title">Humgram</h1>
-        <p class="gate__lede">Text, photos and voice notes, carried by sound. Sealed with a passphrase — no Wi-Fi, no cables, no server.</p>
+        <p class="gate__lede">Text, photos and voice notes, carried by sound. Locked with a passphrase — no Wi-Fi, no cables, no server.</p>
 
         <form id="gate-form" class="gate__form" novalidate>
           <label for="gate-call-sign">Your call sign</label>
@@ -35,7 +35,7 @@
 
           <label for="gate-passphrase" class="label-gap">Passphrase</label>
           <input id="gate-passphrase" class="input input--mono input--pass" name="passphrase" type="password" minlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="gate-pass-hint gate-error" />
-          <p id="gate-pass-hint" class="hint">At least 8 characters. Both devices must use the same one — every frame is encrypted with it (AES-256-GCM).</p>
+          <p id="gate-pass-hint" class="hint">At least 8 characters. Both devices must use the same one, or they won't be able to read each other.</p>
 
           <p id="gate-error" class="form-error" role="alert" hidden></p>
           <button id="gate-go" class="btn btn--primary btn--xl" type="submit">
@@ -205,7 +205,7 @@
         <p class="link-facts__title">Sound link</p>
         <p id="link-facts-text" class="hint"></p>
       </div>
-      <p class="about-line">Modem: ROBUSTO (0BSD) · Encryption: PBKDF2-SHA256 + AES-256-GCM (WebCrypto) · No accounts, no server.</p>
+      <p class="about-line">Modem: ROBUSTO (0BSD) · Encryption: AES-256-GCM, key from your passphrase · No accounts, no server.</p>
       <div class="dialog__actions dialog__actions--split">
         <button id="clear-history" class="btn btn--ghost btn--danger" type="button">Clear history</button>
         <button class="btn btn--primary" type="submit">Save</button>

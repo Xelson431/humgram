@@ -362,10 +362,10 @@ function updateTierUI() {
   el["tier-rate"].textContent = `${kbps}k`;
   el["tier-chip"].setAttribute("aria-label", `Link speed: ${t.name}, ${t.detail}, up to ${kbps} kilobits per second. Opens settings.`);
   el["link-facts-text"].textContent =
-    `Now: ${t.name} — ${t.detail}, up to about ${kbps} kbps peak with receipts included. ` +
-    `The link starts at Fast, climbs one tier after two clean sends in a row (Turbo, then Ludicrous on a very clean link), ` +
-    `and steps down when a send gets no receipt. Every frame is sealed with AES-256-GCM; ` +
-    `text, photos and voice notes all travel inside that.`;
+    `Now: ${t.name} — ${t.detail}, up to about ${kbps} kbps with receipts. ` +
+    `Humgram starts at Fast, tries a faster speed after two clean sends in a row (Turbo, then Ludicrous), ` +
+    `and drops a step when a send gets no reply. Everything you send is locked with your passphrase before it ` +
+    `leaves the speaker.`;
 }
 
 // ---------- encrypted frame pipeline ----------

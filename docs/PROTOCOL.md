@@ -1,5 +1,17 @@
 # Humgram wire protocol v2
 
+## In plain words
+
+A message is split into chunks. Every chunk becomes one fixed-size "frame": a random 12-byte number (the IV),
+then the chunk data plus a small header — scrambled with AES-256-GCM using the key that comes from the shared
+passphrase — and finally a 16-byte tamper check (the tag). The frame fills the modem's capacity exactly, so its
+size says nothing extra. Inside the scrambled part are the message type, a message id, the chunk's position and
+size, your name and the data. The receiver unlocks the frame; if the tag does not match (wrong passphrase,
+tampering, damage) the frame is ignored. After a chunk arrives safely, the receiver sends a tiny locked receipt;
+the sender only moves to the next chunk (or calls the message delivered) when that receipt comes back. Receipts
+are locked too, so they cannot be forged. The modem itself (ROBUSTO) adds its own error-correcting codes, and its
+"call sign" is the same word for everyone (`HUMGRAM`), so the waveform does not leak who you are.
+
 Everything here is implemented in `js/protocol.js`, `js/crypto.js` and `js/modem.js`, and exercised by
 `tests/protocol.test.mjs`, `tests/crypto.test.mjs` and `tests/modem_loopback.test.mjs`.
 

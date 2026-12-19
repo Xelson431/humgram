@@ -272,7 +272,7 @@ check("empty state hidden once messages exist", !(await page.isVisible("#empty")
 await page.click("#settings-btn");
 await page.waitForSelector("#settings-dialog[open]");
 const facts = await page.textContent("#link-facts-text");
-check("settings dialog explains link and encryption", /Fast|Turbo|Ludicrous|Safe|Standard/.test(facts) && /AES-256-GCM/.test(facts) && /kbps/.test(facts), facts.slice(0, 70) + "…");
+check("settings dialog explains link and encryption", /Fast|Turbo|Ludicrous|Safe|Standard/.test(facts) && /locked with your passphrase/i.test(facts) && /kbps/.test(facts), facts.slice(0, 70) + "…");
 const aboutLine = await page.textContent(".about-line");
 check("settings credits the modem and crypto primitives", /ROBUSTO/.test(aboutLine) && /AES-256-GCM/.test(aboutLine), aboutLine.slice(0, 70));
 check("settings prefilled with call sign", (await page.inputValue("#settings-call-sign")) === ME);

@@ -1,208 +1,187 @@
-<p align="center">
-  <img src="assets/brand/mark.svg" width="88" alt="Humgram" />
-</p>
+# Humgram
 
-<h1 align="center">Humgram</h1>
+**Sound is the wire.**
 
-<p align="center"><strong>Sound is the wire.</strong><br />
-Encrypted text, photos and voice notes between nearby devices — carried by sound, sealed with a passphrase.</p>
-
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b5f4a.svg" alt="License: MIT" /></a>
-  <a href="#tests"><img src="https://img.shields.io/badge/tests-31%20node%20%2B%2037%20browser%20passing-0b5f4a.svg" alt="Tests passing" /></a>
-  <img src="https://img.shields.io/badge/dependencies-none-0c1f18.svg" alt="No dependencies" />
-  <img src="https://img.shields.io/badge/backend-none-0c1f18.svg" alt="No backend" />
-</p>
+Send text, photos and voice notes between two nearby phones — using only sound. No Wi-Fi, no cables, no
+accounts, no server. Just speakers, microphones, and a passphrase that only you and the other phone know.
 
 ![Humgram on two phones](docs/screenshots/chat-photo-voice.png)
 
-Humgram is a static web app. Two devices in earshot talk to each other by playing an acoustic OFDM signal from one
-speaker into the other's microphone. No Wi-Fi, no Bluetooth, no accounts, no server. Every frame is encrypted with
-AES-256-GCM from a passphrase both sides type first — a listener (human or machine) can record the sound, but without
-the passphrase all they have is noise.
+Humgram is a small chat app that runs in your browser. One phone plays a short, warbling hum; the other phone
+listens and turns the hum back into your message. It works when there is no internet at all.
 
-- **Sealed by default.** Text, photos, voice notes, receipts, sender names and sizes are all inside the ciphertext.
-  The modem preamble is a fixed call sign, so the waveform does not even tell who is talking.
-- **Three kinds of media.** Text messages, compressed photos (≤ 420 px, ≤ 16 KB) and recorded voice notes
-  (Opus/WebM, up to 15 s) — each with a preview, size and honest airtime estimate before you send.
-- **Fast for what it is.** Five adaptive tiers from Safe to Ludicrous (QPSK → QAM64, 1.8 → 8.7 kbps peak incl.
-  receipts). A 9 KB photo takes ~19 s on Fast, ~13 s on Turbo, ~10 s on a clean Ludicrous link. The link starts at
-  Fast, climbs after two clean sends, and steps down when a reply goes missing.
-- **Zero dependencies, no build step.** Plain HTML, CSS and ES modules; the ROBUSTO modem is vendored as WebAssembly.
-  Chat history lives in `localStorage`; nothing leaves the device except sound.
+Everything is **locked with a passphrase** before it ever reaches the speaker. If someone in the room records the
+sound, all they get is noise — nothing to read, nothing to play back. Only the other phone, using the same
+passphrase, can unlock it.
+
+## What you get
+
+- **Text, photos and voice notes.** Type a message, attach a photo, or hold the mic button to record a short note.
+- **Works offline.** Two devices in the same room. Nothing touches the internet, and there is no server.
+- **Locked by default.** Everything you send — including your name, what type of message it is, and the "Delivered"
+  receipt — is scrambled with your passphrase. Nobody without it can read, fake or replay your messages.
+- **No install, no sign-up.** It's a web page. Chat history stays on your own device.
+- **Receipts you can trust.** A message is marked "Delivered" only when the other phone proves it unlocked the
+  message.
+- **Self-adjusting speed.** The app starts at a good speed and moves up or down depending on how noisy the room is.
+- **A look at the sound.** The dark bar under the header ("air strip") shows the actual hum going out, the receipt
+  coming back, or the live microphone level.
+
+## Try it
+
+```bash
+cd humgram
+npm run serve            # → http://localhost:8080
+```
+
+- **On one laptop:** open `http://localhost:8080` in two browser windows side by side. Use the **same passphrase**
+  in both, click **Go on air** in both, and send. One window's speaker is the other window's microphone.
+- **On two phones (same Wi-Fi):**
+
+  ```bash
+  npm run serve:https    # → prints https://<your-ip>:8123/
+  ```
+
+  Phones only allow the microphone on secure (`https://`) pages, so this helper starts a small HTTPS server with
+  its own certificate. Open the address on both phones, accept the "not private" warning once
+  (iPhone: *Show Details → visit this website*; Android: *Advanced → Proceed*), allow the microphone, and you're in.
+  Typing the bare `192.168.x.x:8123` works too — it redirects to HTTPS. Any static HTTPS host works just as well,
+  since the whole app is just this folder.
+
+Then, on both phones: pick a **name** (up to 9 characters), type the **same passphrase** on both (at least 8
+characters — a few random words is perfect), and tap **Go on air**. Hold the phones close in a quiet room.
+
+## How to use it
+
+1. **Say something.** Type in the box and hit Enter, or use the photo button, or tap the mic, talk, then tap the
+   square to stop and preview your voice note.
+2. **Watch the bubble.** A message moves from *Queued* → *Sending* → *Awaiting receipt* → *Delivered*. If no
+   receipt comes back, Humgram retries automatically, then slows down a step and tries again. If it gives up, tap
+   **Retry**.
+3. **Read what arrives.** Messages from the other phone appear on the left. Photos and voice notes can be opened
+   right in the chat.
+4. **You can change things** in Settings: your name, the passphrase, or clear your history.
+
+## Is it private?
+
+Yes — with one thing to remember: **the passphrase is the key.** Everything sent over the air is encrypted
+(scrambled) before it leaves the speaker, including your name, message sizes and receipts. The modem's own
+"calling card" is the same for every device, so the sound doesn't reveal who is talking. Without the passphrase,
+a recording is just noise — not even a powerful AI can turn it back into your message.
+
+What encryption cannot hide:
+
+- **That a hum happened, when, and roughly how big it was.** A listener can tell "something was sent" and roughly
+  "a short text or a bigger photo" — just not what it says.
+- **A weak passphrase.** A recording plus a guessable passphrase can be cracked offline. Use 4+ random words like
+  `amber lantern rusty forty`, and don't reuse a password you care about.
+- **Your own device.** Chat history is saved on the device in plain form so you can scroll back. Anyone using your
+  unlocked phone or browser profile can read it.
+- **Jamming.** Someone playing loud noise can block messages. That's out of scope — Humgram is meant for quiet rooms.
+
+The full details, including the exact encryption used, are in [SECURITY.md](SECURITY.md).
+
+## How fast is it, really?
+
+Sound is not a cable. Small texts take about 2 seconds. Photos and voice notes take longer.
+
+| Speed setting | Best for | 9 KB photo | Short text |
+| --- | --- | --- | --- |
+| Safe | noisy rooms | ~43 s | ~2.3 s |
+| Standard | busy rooms | ~23 s | ~2.3 s |
+| **Fast** (start here) | most rooms | ~19 s | ~2.3 s |
+| Turbo | quiet rooms | ~13 s | ~2.3 s |
+| Ludicrous | very clean, close links | ~10 s | ~2.3 s |
+
+Humgram starts at **Fast**. Two clean sends in a row move it up a step (Turbo, then Ludicrous); a missing receipt
+makes it slow down a step and try again (with a short pause before trying to climb again). You can see the current
+speed in the chip at the top right — tap it for details. The first phone in the pair also sends the receipt back
+and forth, which is already counted in the times above.
+
+## What it can't do (being honest)
+
+- **Distance.** Same room only — an arm's length up to a couple of metres, and the quieter the better. Loud music,
+  chatter and big echoey halls make everything slower or stop it.
+- **One at a time.** While one phone is humming, it isn't listening. Then it listens for the reply. Two devices
+  sending at once just talk over each other and retry.
+- **Media is small.** Photos are shrunk to about 420 pixels on the long side (a nice thumbnail). Voice notes are
+  capped at 15 seconds. No video, no arbitrary files, no calls.
+- **One shared room per passphrase.** Anyone who has the passphrase can read and send. It doesn't prove *which*
+  person sent a message, only that they knew the passphrase.
+- **Browser support.** Chrome, Edge, Firefox and Safari are supported (phones need the `https://` page). This repo
+  was tested automatically in Chromium; real phone-to-phone sound results depend on your devices and room.
+- **Changing the passphrase later** does not protect things recorded before the change.
+
+## How it works (for the curious)
+
+```
+phone A:  message → chunked → encrypted → turned into a hum  ~~~~ sound ~~~~▶  phone B
+phone B:  hears the hum → decodes it → decrypts → puts the message together → hums a receipt back
+```
+
+- **The hum.** It's an *OFDM* signal: hundreds of closely-spaced tones played together in the 300–2700 Hz range
+  (about the range of a phone call). The modem is [ROBUSTO](https://github.com/aicodix/robusto), a small
+  radio-data modem compiled to WebAssembly. Every chunk gets error-correcting codes, so the receiver can repair a
+  lot of damage before it ever needs a resend.
+- **The lock.** Your passphrase is stretched into a 256-bit key (PBKDF2-HMAC-SHA256, 600,000 rounds), and every
+  frame is locked with AES-256-GCM using a fresh random IV. The frame's header, your name and the message bytes
+  all sit inside the locked part. Receipts are locked the same way. A frame that was tampered with simply doesn't
+  open. (Details: [docs/PROTOCOL.md](docs/PROTOCOL.md), [SECURITY.md](SECURITY.md).)
+- **The speeds.** Each speed is a different tone pattern and error-correction level: Safe is slow and stubborn,
+  Ludicrous is fast and only works on a very clean link. The app picks the frame size and split that will finish
+  soonest for each message, and climbs or drops a step based on receipts.
+- **The look.** The air strip draws the real shape of the outgoing hum, a receipt pulse, or the microphone level.
+
+Want the byte-for-byte details? See [docs/PROTOCOL.md](docs/PROTOCOL.md). Curious where the numbers came from?
+See [docs/RESEARCH.md](docs/RESEARCH.md) and [docs/BRAND.md](docs/BRAND.md).
+
+## Screenshots
 
 | Gate | Sending | Desktop |
 | --- | --- | --- |
 | ![Gate](docs/screenshots/gate.png) | ![Sending](docs/screenshots/chat-sending.png) | ![Desktop](docs/screenshots/desktop.png) |
 
-## Try it
-
-```bash
-git clone <your-fork> humgram && cd humgram
-npm run serve            # python3 -m http.server 8080 → http://localhost:8080
-```
-
-- **One laptop demo:** open `http://localhost:8080` in two browser windows side by side. Pick the **same passphrase**
-  in both, tap **Go on air** in both, and send — one window's speaker is the other's microphone.
-- **Two phones on the same Wi-Fi:**
-
-  ```bash
-  npm run serve:https    # node tools/serve_https.mjs → https://<your-LAN-ip>:8123/
-  ```
-
-  Phones only allow microphone access on HTTPS, so this helper serves the folder over TLS with a self-signed
-  certificate covering your Mac's LAN IP (stored in `.certs/`, regenerated if the IP changes). On the phone accept
-  the warning once (iOS Safari: *Show Details → visit this website*; Android Chrome: *Advanced → Proceed*), then
-  allow the microphone. Typing the bare `192.168.x.x:8123` also works: plain HTTP on that port redirects to HTTPS.
-  Any static HTTPS host works just as well — the whole app is the folder.
-
-Then on both devices: choose a call sign (up to 9 characters), choose a **passphrase of at least 8 characters**
-(use a few random words — it's the only secret), and tap **Go on air**. Keep the phones within arm's reach in a
-quiet room. Send a message, attach a photo, or hold the mic button to record a voice note.
-
-## How it works
-
-```
- text / photo / voice note
-        │
-        ▼
- protocol.js ── chunks + inner frame ──┐
-   tiers, receipts, retry, cooldown    │  inner = [header 18 B][sender name][chunk data][§ pad]
-        ▲                               ▼
-        │                    crypto.js ── AES-256-GCM(key from PBKDF2(passphrase)) ── wire frame
-        │                               │
-        │                               ▼
-        │                    ROBUSTO wasm encoder (OFDM, 300–2700 Hz) ──▶ speaker
-        │                                                                  ≈  the room  ≈
-        │                    ROBUSTO wasm decoder ◀── AudioWorklet tap ◀── microphone
-        │                               │
-        └── Reassembler ◀── decrypt ◀── wire frame
-```
-
-- **Modem (PHY):** [ROBUSTO](https://github.com/aicodix/robusto) — 320 OFDM tones between 300 and 2700 Hz, polar
-  codes with 32-bit CRCs, QPSK to QAM64, 41/300 s symbols (7.5 Hz tone spacing, 320 tones centred at 1500 Hz).
-  Frames are 4–256 payload symbols; a fixed preamble carries a call sign and mode.
-- **Link tiers:** each tier is a ROBUSTO modulation/code-rate pair. The planner picks, per chunk, the frame size and
-  split that finish soonest (including one 1.1 s sealed receipt per frame), so small texts stay one 4-symbol frame
-  and big media use fewer, fuller frames.
-
-  | Tier | ROBUSTO mode | Bytes/symbol | Peak incl. receipts | 9 KB photo | Proven on the channel sim |
-  | --- | --- | --- | --- | --- | --- |
-  | Safe | QPSK 8/16 | 32 | 1.8 kbps | 43 s | room + 5 dB noise, multipath |
-  | Standard | QAM16 8/16 | 64 | 3.6 kbps | 23 s | room + 5 dB noise, multipath |
-  | **Fast** (start) | QAM16 10/16 | 80 | 4.4 kbps | 19 s | room + 5 dB noise, multipath |
-  | Turbo | QAM64 11/16 | 132 | 7.3 kbps | 13 s | room + 10 dB noise, multipath |
-  | Ludicrous | QAM64 13/16 | 156 | 8.7 kbps | 10 s | clean room with multipath, no added noise |
-
-  Start at **Fast**. Two clean deliveries in a row climb one tier (Turbo, then Ludicrous); a missing receipt is
-  retried once, then the link steps down a tier and restarts the message, with a 4-clean-send cooldown before it
-  probes upward again. Short texts are a single 4-symbol frame: ~1.1 s on air + ~1.1 s receipt ≈ 2.3 s end to end.
-- **Framing:** every modem payload is filled by an encrypted frame: `iv(12) ‖ AES-256-GCM(ciphertext ‖ tag 16)`.
-  Inside sits the inner frame: an 18-byte header (type, message id, chunk index/count, chunk length, total length,
-  sender-name length), the sender's name, the chunk bytes, zero padding. The complete layout is in
-  [docs/PROTOCOL.md](docs/PROTOCOL.md).
-- **Receipts & retry:** the receiver answers each chunk with a sealed receipt carrying the next expected chunk index.
-  Sender and receiver are half-duplex (mic muted while playing). Timeout 2.6 s → resend → step down tier.
-- **Photos:** canvas downscale (≤ 420 px long edge) and JPEG quality ladder until ≤ 16 KB (hard cap 48 KB).
-- **Voice notes:** recorded with `MediaRecorder` (Opus in WebM on Chrome/Firefox/Android, AAC in MP4 on Safari),
-  bitrate requested at 16 kbps, capped at 15 s, with a preview dialog showing size and estimated airtime. On the wire
-  the note is one format byte + the container bytes, sealed like any other chunk.
-- **Air strip:** the oscilloscope under the header draws the outgoing signal's actual envelope while transmitting,
-  a receipt pulse, or the live microphone level.
-- **History:** last 400 messages in `localStorage` (photos/voice notes as data URLs). Cipher state lives only in
-  memory; the passphrase is kept in `sessionStorage` for the tab and never written to disk.
-
-## Security
-
-Short version: **without the passphrase, the sound is noise.** Rolled-up details:
-
-- **Key:** `PBKDF2-HMAC-SHA256(passphrase, "humgram/v2 passphrase", 600,000 iterations)` → **AES-256-GCM** key
-  (WebCrypto, non-extractable). 600k is OWASP's current recommendation for PBKDF2-SHA256.
-- **Frames:** fresh random 96-bit IV per frame, 128-bit authentication tag, AAD binds the frame to its modem capacity.
-  Plaintext length always equals capacity − 28, so frame sizes reveal nothing about the plaintext. Type, message id,
-  chunk fields, total length and **sender name are inside the ciphertext**. A fixed preamble call sign (`HUMGRAM`)
-  replaces personal identities on the wire.
-- **Receipts are encrypted too** — they cannot be forged or replayed for another message.
-- **A wrong passphrase opens nothing**; a frame that fails authentication is dropped and the UI hints at a
-  passphrase mismatch.
-- **What it does not hide:** that a transmission is happening, when, and its rough size (frame count and mode are
-  visible in the waveform). Jamming/denial of service is out of scope. The passphrase is not forward-secret
-  (changing it later doesn't protect old recordings if the old one was weak). Chat history on the device is plaintext
-  in `localStorage`. A weak passphrase can be brute-forced offline from a recording — use 4+ random words.
-  Self-signed HTTPS is a dev convenience; a LAN attacker could try to MITM the page itself, so use a trusted host if
-  that matters.
-
-Full threat model, parameters and reporting process: [SECURITY.md](SECURITY.md).
-
-## Limits (read before expecting magic)
-
-- **It's a room, not a network.** Arm's length to a couple of metres in a quiet room; loud music, talking and big
-  echoes hurt (the tier ladder steps down; Ludicrous only lives on clean links). Half-duplex: one talks, the other
-  answers with a receipt.
-- **Voice notes are short.** Air is slow: a 15 s note is 30–40 KB and takes a couple of minutes. Keep notes to a few
-  seconds. On browsers that ignore the 16 kbps request (some Safari builds), recordings can exceed the 65 KB message
-  cap — Humgram refuses them with a size message rather than sending junk.
-- **Photos are thumbnails** (≤ 420 px, JPEG). No video, no files, no calls.
-- **One shared room per passphrase.** Anyone who knows a passphrase can read, send and acknowledge; receipts prove
-  *someone* with the passphrase received a message, not who.
-- **iOS/Safari** follows the same audio-start rules as ROBUSTO's own page (mic first, fresh context after backgrounding).
-  Chrome and headless Chromium were tested here; real phone-to-phone acoustics are the one thing CI cannot prove.
-
 ## Tests
 
 ```bash
-npm test        # node --test → 31 tests
+npm test        # 31 tests: protocol, encryption, modem through simulated rooms
 ```
 
-- `tests/protocol.test.mjs` (18) — inner frame layout, planning optimization, reassembler, sender state machine,
-  link ladder + cooldown, audio format helpers.
-- `tests/crypto.test.mjs` (5) — PBKDF2 defaults, seal/open round trip, fresh IVs, tamper rejection, sealed receipts.
-- `tests/modem_loopback.test.mjs` (8) — real ROBUSTO WebAssembly frames through `tests/chansim.mjs` (band-pass,
-  multipath, clock offset, noise): all five tiers deliver sealed text; 9 KB photos through room noise with zero
-  retries; voice payload; harsh-channel retries; wrong passphrase & tampering fail; sealed receipts; 44.1 kHz modules.
+- **31 Node tests** cover the frame layout, chunk planning, the send/receive state machines, the encryption
+  (including wrong passphrase and tampered frames), and real modem audio pushed through a simulated room
+  (echoes, clock drift, background noise).
+- **37 browser checks** drive the real page in headless Chrome: encrypted text, a photo and a voice note arriving
+  from a fake microphone, recording a voice note, all dialogs, layout at phone and desktop widths, history staying
+  put after reload, and no console errors. See [CONTRIBUTING.md](CONTRIBUTING.md) for the one-line command.
 
-**Browser end-to-end** (Playwright + Chromium; server on :8123, e.g. `npm run serve:https`):
-
-```bash
-NODE_PATH=$(npm root -g) node tests/e2e/browser_check.mjs --out tests/e2e/out --base https://localhost:8123/
-```
-
-Builds a real fixture with the modem (a text frame, a 7 KB JPEG, a short WAV voice note — all sealed), injects it as
-the page's microphone stream (`getUserMedia → MediaStream → AudioWorklet`, same path a real mic takes) and drives the
-UI: 37 checks covering the gate (short passphrase refused), encrypted text/photo/voice decoded and rendered, duplicate
-suppression, outgoing send states, settings, photo preview + cancel, recording a voice note → preview → send, no
-horizontal overflow at 390 px, ≥ 24 px touch targets, named buttons, 720 px desktop frame, history persistence with
-interrupted sends coming back retryable, passphrase kept for the tab session only, zero console errors.
-
-## Files
+## Project files
 
 ```
-index.html            gate + chat markup, dialogs
-style.css             design tokens and all styles
-js/protocol.js        inner frames, chunk planner, Reassembler, OutgoingJob, LinkTier (pure, tested)
-js/crypto.js          PBKDF2 + AES-256-GCM seal/open (WebCrypto)
+index.html            the page: start screen, chat, dialogs
+style.css             every style; colours and fonts live at the top
+js/protocol.js        frame layout, chunk planning, reassembly, send/receive state, speed ladder
+js/crypto.js          passphrase → key → encrypt/decrypt frames
 js/modem.js           ROBUSTO wasm wrapper + call-sign helpers
-js/audio.js           AudioContext, getUserMedia, AudioWorklet tap, playback
-js/app.js             UI, air strip, encrypted TX/RX, photos, voice notes, persistence
-assets/brand/         mark.svg, logo.svg, favicon.svg, palette.json
-vendor/robusto/       ROBUSTO wasm modules (44.1 / 48 kHz) + 0BSD LICENSE + UPSTREAM.md
-tools/serve_https.mjs LAN HTTPS static server (self-signed cert) for phone testing
-tests/                Node tests, channel simulator, e2e browser check
-docs/                 PROTOCOL.md, SECURITY (root SECURITY.md), BRAND.md, RESEARCH.md, screenshots
+js/audio.js           microphone, speaker, AudioWorklet tap
+js/app.js             the app: UI, air strip, sending/receiving, photos, voice notes, history
+assets/brand/         logo, mark, favicon, colours
+vendor/robusto/       ROBUSTO modem (WebAssembly) + its licence and provenance
+tools/serve_https.mjs tiny HTTPS server for testing on phones
+tests/                Node tests, room simulator, browser end-to-end check
+docs/                 PROTOCOL.md, RESEARCH.md, BRAND.md, screenshots
 ```
 
 ## Docs
 
-- [docs/PROTOCOL.md](docs/PROTOCOL.md) — wire format, chunk planning, receipts, adaptive link.
-- [SECURITY.md](SECURITY.md) — threat model, crypto parameters, what is and isn't hidden.
-- [docs/RESEARCH.md](docs/RESEARCH.md) — the research and measurements behind the choices, with sources.
-- [docs/BRAND.md](docs/BRAND.md) — name, voice, logo, palette, and how other projects in this space present themselves.
-- [CONTRIBUTING.md](CONTRIBUTING.md) — dev setup, test rules, protocol invariants.
+- [SECURITY.md](SECURITY.md) — plain-English privacy summary + the full threat model.
+- [docs/PROTOCOL.md](docs/PROTOCOL.md) — the bytes on the wire.
+- [docs/RESEARCH.md](docs/RESEARCH.md) — what we read, measured and chose, with sources.
+- [docs/BRAND.md](docs/BRAND.md) — name, voice, logo and palette.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — how to help; [CHANGELOG.md](CHANGELOG.md) — what changed.
 
-## Credits & prior art
+## Credits
 
-- Modem: [ROBUSTO](https://github.com/aicodix/robusto) © 2026 Ahmet Inan, 0BSD — vendored unmodified (see
-  [vendor/robusto/UPSTREAM.md](vendor/robusto/UPSTREAM.md)).
-- Idea ancestors worth knowing: ggwave, libquiet/quiet-js, sonance, and Undertone — all explore data over sound;
-  Humgram adds passphrase-sealed payloads and receipts, photo and voice-note media, and an adaptive five-tier link.
-- Humgram app code and docs: MIT, © 2026 Humgram contributors.
+- Modem: [ROBUSTO](https://github.com/aicodix/robusto) © 2026 Ahmet Inan, 0BSD licence — vendored unmodified
+  ([vendor/robusto/UPSTREAM.md](vendor/robusto/UPSTREAM.md)).
+- Earlier data-over-sound projects worth a look: ggwave, libquiet/quiet-js, sonance, Undertone.
+- Humgram app and docs: MIT licence, © 2026 Humgram contributors. See [LICENSE](LICENSE).

@@ -1,5 +1,20 @@
 # Security model & disclosure
 
+## In plain words
+
+- Your **passphrase** is turned into a secret key, and every sound-frame Humgram sends is locked with that key
+  (AES-256-GCM). Without the passphrase, nobody can read a message, change one, or fake a "Delivered" receipt.
+- Your name, the kind of message (text, photo, voice note), the sizes and the ids are locked too. Every device
+  uses the same fixed modem call sign, so the sound does not reveal who is speaking.
+- What an eavesdropper can still tell: **that** a hum happened, **when**, and roughly **how big** it was.
+- What breaks it: a **weak passphrase** (someone can guess it offline from a recording — use 4+ random words), a
+  compromised phone or browser, or someone you gave the passphrase to.
+- This is not an anonymity tool and not a replacement for Signal. There is no forward secrecy: changing the
+  passphrase later does not protect old recordings if the old one was weak.
+- Jamming (blocking the sound with noise) is out of scope — Humgram is meant for quiet rooms.
+
+The sections below give the exact technical detail.
+
 ## Reporting a vulnerability
 
 Please open a private [GitHub security advisory](../../security/advisories/new) for this repository (or a minimal
