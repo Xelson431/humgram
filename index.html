@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c1f18" />
+  <meta name="description" content="Humgram sends encrypted text, photos and voice notes between nearby devices over sound — no internet, no cables, no server." />
+  <title>Humgram — sound is the wire</title>
+  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main id="app" class="app">
+
+    <!-- Gate: call sign + passphrase -->
+    <section id="gate" class="gate" aria-labelledby="gate-title">
+      <div class="gate__inner">
+        <div class="gate__top">
+          <svg class="brand-mark" viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
+            <rect width="64" height="64" rx="17" fill="#0c1f18"/>
+            <circle cx="13" cy="32" r="4.6" fill="#c9f2dc"/>
+            <circle cx="51" cy="32" r="4.6" fill="#c9f2dc"/>
+            <path d="M19 32C23.5 19.5 27.5 19.5 32 32S40.5 44.5 45 32" stroke="#7df2bd" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+          </svg>
+          <span class="eyebrow">Encrypted radio for your words</span>
+        </div>
+        <h1 id="gate-title" class="gate__title">Humgram</h1>
+        <p class="gate__lede">Text, photos and voice notes, carried by sound. Sealed with a passphrase — no Wi-Fi, no cables, no server.</p>
+
+        <form id="gate-form" class="gate__form" novalidate>
+          <label for="gate-call-sign">Your call sign</label>
+          <input id="gate-call-sign" class="input input--mono" name="call-sign" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="gate-call-hint gate-error" />
+          <p id="gate-call-hint" class="hint">Up to 9 letters, numbers, spaces or dashes. It travels encrypted, with your messages.</p>
+
+          <label for="gate-passphrase" class="label-gap">Passphrase</label>
+          <input id="gate-passphrase" class="input input--mono input--pass" name="passphrase" type="password" minlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="gate-pass-hint gate-error" />
+          <p id="gate-pass-hint" class="hint">At least 8 characters. Both devices must use the same one — every frame is encrypted with it (AES-256-GCM).</p>
+
+          <p id="gate-error" class="form-error" role="alert" hidden></p>
+          <button id="gate-go" class="btn btn--primary btn--xl" type="submit">
+            <span id="gate-go-label">Go on air</span>
+            <span id="gate-go-spinner" class="spinner" aria-hidden="true" hidden></span>
+          </button>
+        </form>
+
+        <ol class="gate__steps" aria-label="How it works">
+          <li><span class="step-n" aria-hidden="true">1</span><span>Open this page on both devices and allow the microphone.</span></li>
+          <li><span class="step-n" aria-hidden="true">2</span><span>Use the same passphrase on both. Keep them within arm's reach in a quiet room.</span></li>
+          <li><span class="step-n" aria-hidden="true">3</span><span>Send text, a photo or a voice note — this phone hums it to the other one, which answers with a sealed receipt.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Chat -->
+    <section id="chat" class="chat" hidden aria-label="Humgram conversation">
+      <header class="topbar">
+        <div class="topbar__row">
+          <div class="brand">
+            <svg class="brand-mark brand-mark--sm" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+              <rect width="64" height="64" rx="17" fill="#0c1f18"/>
+              <circle cx="13" cy="32" r="4.6" fill="#c9f2dc"/>
+              <circle cx="51" cy="32" r="4.6" fill="#c9f2dc"/>
+              <path d="M19 32C23.5 19.5 27.5 19.5 32 32S40.5 44.5 45 32" stroke="#7df2bd" stroke-width="4" stroke-linecap="round" fill="none"/>
+            </svg>
+            <span class="brand__name">Humgram</span>
+          </div>
+          <div class="topbar__tools">
+            <button id="tier-chip" class="chip" type="button" title="Link speed — changes automatically">
+              <span class="bars" id="tier-bars" data-tier="2" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <span id="tier-name">Fast</span>
+              <span id="tier-rate" class="chip__rate">4.4k</span>
+            </button>
+            <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 7h9M19 7h1M4 17h1M11 17h9"/>
+                <circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="topbar__status" aria-live="polite">
+          <span id="status-dot" class="dot" aria-hidden="true"></span>
+          <span id="status-text">On air</span>
+          <span id="me-chip" class="me-chip" title="Your call sign"></span>
+          <span id="cipher-chip" class="cipher-chip" title="Every frame is encrypted with AES-256-GCM using your passphrase">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>
+            <span>sealed</span>
+          </span>
+        </div>
+        <div class="air" id="air">
+          <canvas id="air-canvas" class="air__canvas" aria-hidden="true"></canvas>
+          <div class="air__hud">
+            <span class="air__label" id="air-label">Listening</span>
+            <span class="air__detail" id="air-detail"></span>
+          </div>
+          <div class="air__progress" id="air-progress" hidden><span id="air-progress-bar" class="air__bar"></span></div>
+        </div>
+      </header>
+
+      <div id="messages" class="messages" role="log" aria-live="polite" aria-label="Messages">
+        <div id="empty" class="empty" hidden>
+          <svg class="empty__art" viewBox="0 0 160 92" width="160" height="92" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="46" cy="46" r="5" fill="currentColor" stroke="none"/>
+            <path d="M60 30a22 22 0 0 1 0 32M72 20a36 36 0 0 1 0 52M85 11a51 51 0 0 1 0 70"/>
+            <circle cx="118" cy="46" r="5" fill="currentColor" stroke="none"/>
+            <path d="M126 30a22 22 0 0 0 0 32M138 20a36 36 0 0 0 0 52"/>
+          </svg>
+          <p class="empty__title">It's quiet on the air.</p>
+          <p class="empty__text">Send the first message below. Keep both devices close and the room fairly quiet.</p>
+        </div>
+        <ol id="message-list" class="message-list"></ol>
+      </div>
+
+      <footer class="composer">
+        <div id="recorder" class="recorder" hidden>
+          <button id="rec-cancel" class="icon-btn" type="button" aria-label="Discard recording">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+          <span class="recorder__dot" aria-hidden="true"></span>
+          <span id="rec-time" class="recorder__time">0:00</span>
+          <span class="recorder__hint">Recording voice note…</span>
+          <button id="rec-stop" class="rec-stop" type="button" aria-label="Stop recording">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+          </button>
+        </div>
+        <form id="composer-form" class="composer__form">
+          <button id="attach-btn" class="icon-btn" type="button" aria-label="Send a photo">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="3.5"/>
+              <circle cx="8.3" cy="10" r="1.5" fill="currentColor" stroke="none"/>
+              <path d="M4 16.5l4.8-4.2 4 3.4 3.1-2.6 4.1 3.4"/>
+            </svg>
+          </button>
+          <button id="record-btn" class="icon-btn" type="button" aria-label="Record a voice note">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3"/>
+              <path d="M5.5 11a6.5 6.5 0 0013 0"/><path d="M12 17.5V21M8.5 21h7"/>
+            </svg>
+          </button>
+          <input id="photo-input" type="file" accept="image/*" hidden />
+          <label class="sr-only" for="msg-input">Message</label>
+          <textarea id="msg-input" class="composer__input" name="message" rows="1" placeholder="Message" autocomplete="off" enterkeyhint="send"></textarea>
+          <button id="send-btn" class="send-btn" type="submit" aria-label="Send message" disabled>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>
+            </svg>
+          </button>
+        </form>
+      </footer>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Photo confirmation -->
+  <dialog id="photo-dialog" class="dialog" aria-labelledby="photo-title">
+    <div class="dialog__body">
+      <h2 id="photo-title" class="dialog__title">Send this photo?</h2>
+      <img id="photo-preview" class="dialog__img" alt="Photo preview" width="340" height="240" />
+      <p id="photo-meta" class="dialog__meta"></p>
+      <div class="dialog__actions">
+        <button id="photo-cancel" class="btn btn--ghost" type="button">Cancel</button>
+        <button id="photo-send" class="btn btn--primary" type="button">Send photo</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Voice note confirmation -->
+  <dialog id="audio-dialog" class="dialog" aria-labelledby="audio-title">
+    <div class="dialog__body">
+      <h2 id="audio-title" class="dialog__title">Send this voice note?</h2>
+      <audio id="audio-preview" class="dialog__audio" controls preload="metadata"></audio>
+      <p id="audio-meta" class="dialog__meta"></p>
+      <div class="dialog__actions">
+        <button id="audio-cancel" class="btn btn--ghost" type="button">Cancel</button>
+        <button id="audio-send" class="btn btn--primary" type="button">Send voice note</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="settings-dialog" class="dialog" aria-labelledby="settings-title">
+    <form id="settings-form" class="dialog__body" novalidate>
+      <div class="dialog__head">
+        <h2 id="settings-title" class="dialog__title">Settings</h2>
+        <button id="settings-close" class="icon-btn" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <label for="settings-call-sign">Call sign</label>
+      <input id="settings-call-sign" class="input input--mono" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="settings-call-hint" />
+      <p id="settings-call-hint" class="hint">Shown on new messages, inside the encrypted frame. Up to 9 letters, numbers, spaces or dashes.</p>
+
+      <label for="settings-passphrase" class="label-gap">Change passphrase</label>
+      <div class="input-row">
+        <input id="settings-passphrase" class="input input--mono input--pass" type="password" minlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="settings-pass-hint" />
+        <button id="passphrase-apply" class="btn btn--ghost" type="button">Apply</button>
+      </div>
+      <p id="settings-pass-hint" class="hint">At least 8 characters. The other device must use the same one to read what you send.</p>
+
+      <div class="link-facts">
+        <p class="link-facts__title">Sound link</p>
+        <p id="link-facts-text" class="hint"></p>
+      </div>
+      <p class="about-line">Modem: ROBUSTO (0BSD) · Encryption: PBKDF2-SHA256 + AES-256-GCM (WebCrypto) · No accounts, no server.</p>
+      <div class="dialog__actions dialog__actions--split">
+        <button id="clear-history" class="btn btn--ghost btn--danger" type="button">Clear history</button>
+        <button class="btn btn--primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "humgram",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Encrypted text, photos and voice notes between nearby devices over sound — offline, in the browser, no server.",
+  "license": "MIT",
+  "keywords": [
+    "data-over-sound",
+    "acoustic-modem",
+    "ofdm",
+    "offline-messaging",
+    "encryption",
+    "aes-gcm",
+    "webcrypto",
+    "webassembly",
+    "voice-notes"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "serve": "python3 -m http.server 8080",
+    "serve:https": "node tools/serve_https.mjs",
+    "e2e": "node tests/e2e/browser_check.mjs --out tests/e2e/out --base https://localhost:8123/"
+  }
+}

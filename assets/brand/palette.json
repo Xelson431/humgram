@@ -1,0 +1,18 @@
+{
+  "name": "Humgram",
+  "tagline": "Sound is the wire.",
+  "colors": {
+    "signal-ink": "#0c1f18",
+    "phosphor": "#7df2bd",
+    "deep-pine": "#0b5f4a",
+    "slate-paper": "#e6ede8",
+    "mint": "#c9f2dc",
+    "filament": "#ffb84d",
+    "alarm": "#b3362b",
+    "surface": "#fbfdfb"
+  },
+  "type": {
+    "display-and-ui": "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+    "readouts": "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace"
+  }
+}

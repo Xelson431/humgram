@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" width="360" height="96" role="img" aria-label="Humgram — sound is the wire">
+  <rect x="8" y="16" width="64" height="64" rx="17" fill="#0c1f18"/>
+  <circle cx="21" cy="48" r="4.6" fill="#c9f2dc"/>
+  <circle cx="59" cy="48" r="4.6" fill="#c9f2dc"/>
+  <path d="M27 48C31.5 35.5 35.5 35.5 40 48S48.5 60.5 53 48" stroke="#7df2bd" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+  <text x="88" y="63" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="46" font-weight="800" letter-spacing="-1.8" fill="#0c1f18">humgram</text>
+</svg>
