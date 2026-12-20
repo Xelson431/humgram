@@ -13,48 +13,73 @@
 <body>
   <main id="app" class="app">
 
-    <!-- Gate: call sign + passphrase -->
+    <!-- Gate: your name + create / join a room -->
     <section id="gate" class="gate" aria-labelledby="gate-title">
       <div class="gate__inner">
         <div class="gate__top">
-          <svg class="brand-mark" viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
+          <svg class="brand-mark" viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
             <rect width="64" height="64" rx="17" fill="#0c1f18"/>
             <circle cx="13" cy="32" r="4.6" fill="#c9f2dc"/>
             <circle cx="51" cy="32" r="4.6" fill="#c9f2dc"/>
             <path d="M19 32C23.5 19.5 27.5 19.5 32 32S40.5 44.5 45 32" stroke="#7df2bd" stroke-width="3.6" stroke-linecap="round" fill="none"/>
           </svg>
-          <span class="eyebrow">Encrypted radio for your words</span>
         </div>
         <h1 id="gate-title" class="gate__title">Humgram</h1>
-        <p class="gate__lede">Text, photos and voice notes, carried by sound. Locked with a passphrase — no Wi-Fi, no cables, no server.</p>
+        <p class="gate__lede">Encrypted text, photos and voice notes between nearby phones, carried by sound.</p>
 
         <form id="gate-form" class="gate__form" novalidate>
-          <label for="gate-call-sign">Your call sign</label>
-          <input id="gate-call-sign" class="input input--mono" name="call-sign" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="gate-call-hint gate-error" />
-          <p id="gate-call-hint" class="hint">Up to 9 letters, numbers, spaces or dashes. It travels encrypted, with your messages.</p>
+          <label for="gate-name">Your name</label>
+          <input id="gate-name" class="input" name="name" placeholder="Guest" autocomplete="off" autocapitalize="words" spellcheck="false" aria-describedby="gate-name-hint gate-name-error" />
+          <p id="gate-name-hint" class="hint">Shown on your messages. Leave blank to appear as Guest.</p>
+          <p id="gate-name-error" class="form-error" role="alert" hidden></p>
 
-          <label for="gate-passphrase" class="label-gap">Passphrase</label>
-          <input id="gate-passphrase" class="input input--mono input--pass" name="passphrase" type="password" minlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="gate-pass-hint gate-error" />
-          <p id="gate-pass-hint" class="hint">At least 8 characters. Both devices must use the same one, or they won't be able to read each other.</p>
+          <div id="gate-tabs" class="tabs" role="tablist" aria-label="Room">
+            <button id="gate-tab-create" class="tab" type="button" role="tab" aria-selected="true" aria-controls="gate-panel-create" tabindex="0">Create a room</button>
+            <button id="gate-tab-join" class="tab" type="button" role="tab" aria-selected="false" aria-controls="gate-panel-join" tabindex="-1">Join a room</button>
+          </div>
+
+          <div id="gate-panel-create" class="tabpanel" role="tabpanel" aria-labelledby="gate-tab-create">
+            <p id="create-label" class="field-label">Room code</p>
+            <p id="create-code" class="room-code" aria-labelledby="create-label"></p>
+            <p id="create-hint" class="hint">The other phone enters this under Join a room.</p>
+            <div class="create-actions">
+              <button id="copy-code" class="btn btn--ghost" type="button">Copy</button>
+              <button id="share-code" class="btn btn--ghost" type="button" hidden>Share</button>
+            </div>
+            <button id="create-go" class="btn btn--primary btn--xl" type="submit">
+              <span id="create-go-label">Open room</span>
+              <span id="create-go-spinner" class="spinner" aria-hidden="true" hidden></span>
+            </button>
+          </div>
+
+          <div id="gate-panel-join" class="tabpanel" role="tabpanel" aria-labelledby="gate-tab-join" hidden>
+            <label for="join-code">Room code</label>
+            <textarea id="join-code" class="input input--code" name="room-code" rows="2" placeholder="Type the 6 words" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="join-hint join-error"></textarea>
+            <p id="join-hint" class="hint">Capitals and dashes don't matter.</p>
+            <p id="join-error" class="form-error" role="alert" hidden></p>
+            <button id="join-go" class="btn btn--primary btn--xl" type="submit">
+              <span id="join-go-label">Join room</span>
+              <span id="join-go-spinner" class="spinner" aria-hidden="true" hidden></span>
+            </button>
+          </div>
 
           <p id="gate-error" class="form-error" role="alert" hidden></p>
-          <button id="gate-go" class="btn btn--primary btn--xl" type="submit">
-            <span id="gate-go-label">Go on air</span>
-            <span id="gate-go-spinner" class="spinner" aria-hidden="true" hidden></span>
-          </button>
         </form>
 
-        <ol class="gate__steps" aria-label="How it works">
-          <li><span class="step-n" aria-hidden="true">1</span><span>Open this page on both devices and allow the microphone.</span></li>
-          <li><span class="step-n" aria-hidden="true">2</span><span>Use the same passphrase on both. Keep them within arm's reach in a quiet room.</span></li>
-          <li><span class="step-n" aria-hidden="true">3</span><span>Send text, a photo or a voice note — this phone hums it to the other one, which answers with a sealed receipt.</span></li>
-        </ol>
+        <details class="how">
+          <summary>How it works</summary>
+          <ol class="gate__steps">
+            <li><span class="step-n" aria-hidden="true">1</span><span>Open this page on both phones and allow the microphone.</span></li>
+            <li><span class="step-n" aria-hidden="true">2</span><span>Create on one phone, join with its 6 words on the other. Both phones must show the same room badge.</span></li>
+            <li><span class="step-n" aria-hidden="true">3</span><span>Send text, a photo or a voice note. The other phone answers with a receipt.</span></li>
+          </ol>
+        </details>
       </div>
     </section>
 
     <!-- Chat -->
     <section id="chat" class="chat" hidden aria-label="Humgram conversation">
-      <header class="topbar">
+      <header id="topbar" class="topbar">
         <div class="topbar__row">
           <div class="brand">
             <svg class="brand-mark brand-mark--sm" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
@@ -63,7 +88,7 @@
               <circle cx="51" cy="32" r="4.6" fill="#c9f2dc"/>
               <path d="M19 32C23.5 19.5 27.5 19.5 32 32S40.5 44.5 45 32" stroke="#7df2bd" stroke-width="4" stroke-linecap="round" fill="none"/>
             </svg>
-            <span class="brand__name">Humgram</span>
+            <h1 id="chat-title" class="brand__name" tabindex="-1">Humgram</h1>
           </div>
           <div class="topbar__tools">
             <button id="tier-chip" class="chip" type="button" title="Link speed — changes automatically">
@@ -79,15 +104,14 @@
             </button>
           </div>
         </div>
-        <div class="topbar__status" aria-live="polite">
-          <span id="status-dot" class="dot" aria-hidden="true"></span>
-          <span id="status-text">On air</span>
-          <span id="me-chip" class="me-chip" title="Your call sign"></span>
-          <span id="cipher-chip" class="cipher-chip" title="Every frame is encrypted with AES-256-GCM using your passphrase">
+        <div class="topbar__room">
+          <span id="room-badge" class="room-badge" title="Both phones must show the same room badge">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>
-            <span>sealed</span>
+            <span id="room-badge-text" class="room-badge__text">Room 0000</span>
+            <span class="sr-only">Both phones must show the same room badge</span>
           </span>
         </div>
+        <p id="presence" class="presence" aria-live="off">Waiting to hear the other phone.</p>
         <div class="air" id="air">
           <canvas id="air-canvas" class="air__canvas" aria-hidden="true"></canvas>
           <div class="air__hud">
@@ -96,18 +120,31 @@
           </div>
           <div class="air__progress" id="air-progress" hidden><span id="air-progress-bar" class="air__bar"></span></div>
         </div>
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
       </header>
+
+      <div id="banner-slot" class="banner-slot">
+        <section id="room-banner" class="banner" role="status" aria-live="polite" hidden>
+          <div class="banner__head">
+            <span class="banner__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V13"/><circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <p class="banner__title">Heard the other phone, can't open its messages — different rooms?</p>
+          </div>
+          <dl class="banner__rooms">
+            <div class="banner__room"><dt>This phone</dt><dd id="banner-this-room">Room 0000</dd></div>
+            <div class="banner__room"><dt>Other phone</dt><dd id="banner-other-room" aria-label="Other phone's room badge: not readable">Room ····</dd></div>
+          </dl>
+          <p class="banner__helper">Both phones must show the same room badge</p>
+          <button id="banner-change-room" class="btn btn--ghost" type="button">Change room</button>
+        </section>
+      </div>
 
       <div id="messages" class="messages" role="log" aria-live="polite" aria-label="Messages">
         <div id="empty" class="empty" hidden>
-          <svg class="empty__art" viewBox="0 0 160 92" width="160" height="92" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-            <circle cx="46" cy="46" r="5" fill="currentColor" stroke="none"/>
-            <path d="M60 30a22 22 0 0 1 0 32M72 20a36 36 0 0 1 0 52M85 11a51 51 0 0 1 0 70"/>
-            <circle cx="118" cy="46" r="5" fill="currentColor" stroke="none"/>
-            <path d="M126 30a22 22 0 0 0 0 32M138 20a36 36 0 0 0 0 52"/>
-          </svg>
+          <div class="empty__ribbon" aria-hidden="true"></div>
           <p class="empty__title">It's quiet on the air.</p>
-          <p class="empty__text">Send the first message below. Keep both devices close and the room fairly quiet.</p>
+          <p class="empty__text">Send the first message below. Keep both phones close and the room fairly quiet.</p>
         </div>
         <ol id="message-list" class="message-list"></ol>
       </div>
@@ -151,7 +188,7 @@
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Photo confirmation -->
   <dialog id="photo-dialog" class="dialog" aria-labelledby="photo-title">
@@ -170,7 +207,14 @@
   <dialog id="audio-dialog" class="dialog" aria-labelledby="audio-title">
     <div class="dialog__body">
       <h2 id="audio-title" class="dialog__title">Send this voice note?</h2>
-      <audio id="audio-preview" class="dialog__audio" controls preload="metadata"></audio>
+      <div id="audio-player" class="player" data-dir="in">
+        <audio id="audio-preview" preload="metadata" hidden></audio>
+        <button id="audio-play" class="player__play" type="button" aria-label="Play voice note"></button>
+        <div class="player__main">
+          <span id="audio-time" class="player__time" aria-hidden="true">0:00 <i>/</i> –:––</span>
+          <input id="audio-seek" class="player__seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Seek voice note" />
+        </div>
+      </div>
       <p id="audio-meta" class="dialog__meta"></p>
       <div class="dialog__actions">
         <button id="audio-cancel" class="btn btn--ghost" type="button">Cancel</button>
@@ -190,25 +234,40 @@
           </svg>
         </button>
       </div>
-      <label for="settings-call-sign">Call sign</label>
-      <input id="settings-call-sign" class="input input--mono" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="settings-call-hint" />
-      <p id="settings-call-hint" class="hint">Shown on new messages, inside the encrypted frame. Up to 9 letters, numbers, spaces or dashes.</p>
 
-      <label for="settings-passphrase" class="label-gap">Change passphrase</label>
-      <div class="input-row">
-        <input id="settings-passphrase" class="input input--mono input--pass" type="password" minlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="settings-pass-hint" />
-        <button id="passphrase-apply" class="btn btn--ghost" type="button">Apply</button>
+      <div class="field">
+        <label for="settings-name">Your name</label>
+        <input id="settings-name" class="input" name="name" placeholder="Guest" autocomplete="off" autocapitalize="words" spellcheck="false" aria-describedby="settings-name-hint settings-name-error" />
+        <p id="settings-name-hint" class="hint">Shown on your messages. Leave blank to appear as Guest.</p>
+        <p id="settings-name-error" class="form-error" role="alert" hidden></p>
       </div>
-      <p id="settings-pass-hint" class="hint">At least 8 characters. The other device must use the same one to read what you send.</p>
 
-      <div class="link-facts">
-        <p class="link-facts__title">Sound link</p>
+      <div class="field">
+        <p class="field-label">Room</p>
+        <div class="room-row">
+          <span id="settings-badge" class="room-badge" title="Both phones must show the same room badge">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>
+            <span id="settings-badge-text" class="room-badge__text">Room 0000</span>
+          </span>
+          <button id="settings-change-room" class="btn btn--ghost" type="button">Change room</button>
+        </div>
+        <p id="settings-room-hint" class="hint">Both phones must show the same room badge</p>
+      </div>
+
+      <details class="disclosure">
+        <summary><span>Link speed</span><span id="link-speed-summary" class="disclosure__value">Fast — 4.4 kbps</span></summary>
         <p id="link-facts-text" class="hint"></p>
+      </details>
+
+      <div class="settings-danger">
+        <p class="hint">Removes all messages and media on this phone.</p>
+        <button id="clear-history" class="btn btn--danger-quiet" type="button">Clear history</button>
       </div>
-      <p class="about-line">Modem: ROBUSTO (0BSD) · Encryption: AES-256-GCM, key from your passphrase · No accounts, no server.</p>
-      <div class="dialog__actions dialog__actions--split">
-        <button id="clear-history" class="btn btn--ghost btn--danger" type="button">Clear history</button>
-        <button class="btn btn--primary" type="submit">Save</button>
+
+      <p class="about-line">ROBUSTO 0BSD · AES-256-GCM</p>
+
+      <div class="settings-foot">
+        <button id="settings-save" class="btn btn--primary btn--block" type="submit">Save</button>
       </div>
     </form>
   </dialog>

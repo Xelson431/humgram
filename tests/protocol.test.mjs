@@ -4,7 +4,7 @@ import {
   TYPE, INNER_HEADER_LEN, NAME_MAX, WIRE_OVERHEAD, FRAME_OVERHEAD, MAX_TOTAL, RECEIPT_MODE, RECEIPT_CAPACITY, RECEIPT_CT_LEN,
   AUDIO_FORMATS, audioFormatForMime, TIERS, START_TIER, SYMBOL_STEPS,
   frameDuration, symbolsFor, modeFor, planMessage, estimateSeconds, tierKbps,
-  buildInner, buildDataFrame, buildReceipt, parseInner,
+  buildInner, buildDataFrame, buildReceipt, parseInner, cleanDisplayName,
   Reassembler, OutgoingJob, LinkTier, formatSeconds, formatVoiceDuration,
 } from "../js/protocol.js";
 
@@ -66,9 +66,85 @@ test("parseInner rejects malformed inner frames", () => {
   const receipt = buildReceipt(1, 1);
   const bad = receipt.slice(); new DataView(bad.buffer).setUint16(12, 1, true);
   assert.equal(parseInner(bad), null);
-  // build rejects oversize
-  assert.throws(() => buildInner({ type: TYPE.TEXT, msgId: 1, chunkIdx: 0, chunkCount: 1, totalLen: 3, name: "TOOLONGNAME", data: new Uint8Array(3) }, 80));
+  // build rejects names over 24 UTF-8 bytes, accepts exactly 24
+  const name24 = "é".repeat(12); // 24 bytes, 12 UTF-16 code units
+  const accepted = buildInner({ type: TYPE.TEXT, msgId: 1, chunkIdx: 0, chunkCount: 1, totalLen: 3, name: name24, data: new Uint8Array(3) }, 80);
+  assert.equal(parseInner(accepted).name, name24);
+  assert.throws(() => buildInner({ type: TYPE.TEXT, msgId: 1, chunkIdx: 0, chunkCount: 1, totalLen: 3, name: "A".repeat(25), data: new Uint8Array(3) }, 80));
+  assert.throws(() => buildInner({ type: TYPE.TEXT, msgId: 1, chunkIdx: 0, chunkCount: 1, totalLen: 3, name: "é".repeat(12) + "a", data: new Uint8Array(3) }, 80));
   assert.throws(() => buildInner({ type: TYPE.TEXT, msgId: 1, chunkIdx: 0, chunkCount: 1, totalLen: 3, name: "A", data: new Uint8Array(3) }, 10));
+});
+
+test("NAME_MAX is 24 UTF-8 bytes; planner, buildInner and OutgoingJob agree on the boundary", () => {
+  assert.equal(NAME_MAX, 24);
+  const name24 = "ÉÉÉÉ😀😀😀😀"; // 4×2 + 4×4 = 24 UTF-8 bytes
+  assert.equal(name24.length, 12); // UTF-16 code units — .length must not be used for capacity
+  assert.equal(bytes(name24).length, 24);
+  const payload = bytes("tiny");
+
+  const plan24 = planMessage(2, payload.length, 24);
+  assert.equal(plan24.nameLen, 24);
+  assert.equal(plan24.count, 1);
+  assert.equal(plan24.chunks[0].capacityBytes, plan24.chunks[0].capacity - FRAME_OVERHEAD - 24);
+  assert.equal(planMessage(2, payload.length, 12).chunks[0].capacityBytes, plan24.chunks[0].capacityBytes + 12);
+  assert.throws(() => planMessage(2, payload.length, 25), /out of range/);
+
+  const job24 = new OutgoingJob({ msgId: 50, type: TYPE.TEXT, payload, name: name24, tierIndex: 2 });
+  assert.equal(job24.nameLen, 24);
+  assert.equal(job24.plan.nameLen, 24);
+  assert.equal(job24.plan.chunks[0].capacityBytes, job24.plan.chunks[0].capacity - FRAME_OVERHEAD - 24);
+  assert.throws(() => new OutgoingJob({ msgId: 51, type: TYPE.TEXT, payload, name: "é".repeat(12) + "a", tierIndex: 2 }), /exceeds 24/);
+
+  // UTF-16 trap: .length is 13 but UTF-8 bytes are 25, so every entry point rejects it.
+  const trap = "😀".repeat(6) + "a";
+  assert.equal(trap.length, 13);
+  assert.equal(bytes(trap).length, 25);
+  assert.throws(() => planMessage(2, payload.length, bytes(trap).length), /out of range/);
+  assert.throws(() => new OutgoingJob({ msgId: 52, type: TYPE.TEXT, payload, name: trap, tierIndex: 2 }), /exceeds 24/);
+  assert.throws(() => buildInner({ type: TYPE.TEXT, msgId: 1, chunkIdx: 0, chunkCount: 1, totalLen: payload.length, name: trap, data: payload }, 120));
+
+  const inner = buildInner({ type: TYPE.TEXT, msgId: 53, chunkIdx: 0, chunkCount: 1, totalLen: payload.length, name: name24, data: payload }, 120);
+  assert.equal(parseInner(inner).name, name24);
+});
+
+test("OutgoingJob: step-down re-plan keeps the UTF-8 byte name length", () => {
+  const name = "é".repeat(12); // 24 bytes, 12 UTF-16 code units
+  const payload = new Uint8Array(24000);
+  const job = new OutgoingJob({ msgId: 60, type: TYPE.PHOTO, payload, name, tierIndex: 2 });
+  assert.equal(job.plan.count, 2);
+  assert.equal(job.plan.nameLen, 24);
+  assert.equal(job.onAck(1).chunkIdx, 1);
+  job.onTimeout();
+  const action = job.onTimeout();
+  assert.equal(action.degraded, true);
+  assert.equal(job.tier, 1);
+  assert.equal(action.chunkIdx, 0);
+  assert.equal(job.plan.tier, 1);
+  assert.equal(job.plan.nameLen, 24);
+  assert.equal(job.plan.chunks[0].capacityBytes, job.plan.chunks[0].capacity - FRAME_OVERHEAD - 24);
+});
+
+test("cleanDisplayName strips Cc/Cf, trims, measures UTF-8 bytes and flags tooLong", () => {
+  assert.deepEqual(cleanDisplayName("  wren-27  "), { name: "wren-27", bytes: 7, tooLong: false });
+  assert.deepEqual(cleanDisplayName("Wren-27"), { name: "Wren-27", bytes: 7, tooLong: false }); // no case changes
+  assert.deepEqual(cleanDisplayName("\u0007KITE\u200B-31\u0000"), { name: "KITE-31", bytes: 7, tooLong: false });
+  assert.deepEqual(cleanDisplayName(" \u0007 "), { name: "", bytes: 0, tooLong: false }); // Guest is caller-side
+  assert.deepEqual(cleanDisplayName(""), { name: "", bytes: 0, tooLong: false });
+  assert.deepEqual(cleanDisplayName(null), { name: "", bytes: 0, tooLong: false });
+  assert.deepEqual(cleanDisplayName(undefined), { name: "", bytes: 0, tooLong: false });
+  assert.equal(cleanDisplayName(" 42 ").name, "42");
+  // 24-byte boundary with multi-byte chars: 12 × 2-byte 'é' = 24 bytes, .length 12
+  assert.deepEqual(cleanDisplayName("é".repeat(12)), { name: "é".repeat(12), bytes: 24, tooLong: false });
+  assert.deepEqual(cleanDisplayName("é".repeat(12) + "a"), { name: "é".repeat(12) + "a", bytes: 25, tooLong: true });
+  // UTF-16 trap: 13 code units, 25 UTF-8 bytes
+  const trap = "😀".repeat(6) + "a";
+  assert.equal(trap.length, 13);
+  assert.deepEqual(cleanDisplayName(trap), { name: trap, bytes: 25, tooLong: true });
+  // emoji boundary: 6 × 4 = 24 fits, 7 × 4 = 28 too long
+  assert.equal(cleanDisplayName("😀".repeat(6)).bytes, 24);
+  assert.equal(cleanDisplayName("😀".repeat(6)).tooLong, false);
+  assert.equal(cleanDisplayName("😀".repeat(7)).bytes, 28);
+  assert.equal(cleanDisplayName("😀".repeat(7)).tooLong, true);
 });
 
 test("symbolsFor / modeFor pick the smallest frame that fits", () => {

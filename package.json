@@ -1,6 +1,6 @@
 {
   "name": "humgram",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Encrypted text, photos and voice notes between nearby devices over sound — offline, in the browser, no server.",

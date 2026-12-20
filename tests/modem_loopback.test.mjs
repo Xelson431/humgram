@@ -141,6 +141,23 @@ test("end to end: sealed short text on every tier over a clean simulated link", 
   }
 });
 
+test("end to end: sealed text with a 24-byte multi-byte sender name over the clean channel", async () => {
+  const name = "ÉÉÉÉ😀😀😀😀"; // 4×2 + 4×4 = 24 UTF-8 bytes (12 UTF-16 code units)
+  assert.equal(enc.encode(name).length, 24);
+  assert.equal(name.length, 12);
+  const text = enc.encode("Named hello.");
+  const { job, delivered, steps, undecryptable, wrongPreamble } = await runJob({
+    tier: 2, type: TYPE.TEXT, payload: text, name, scenario: "clean", seed: 11,
+  });
+  assert.equal(job.state, "done");
+  assert.equal(job.retries, 0);
+  assert.equal(steps, 1);
+  assert.equal(undecryptable, 0);
+  assert.equal(wrongPreamble, 0);
+  assert.equal(delivered.name, name);
+  assert.equal(new TextDecoder().decode(delivered.payload), "Named hello.");
+});
+
 test("end to end: sealed photo-sized binary through noisy rooms, no retries needed", async () => {
   const payload = randBytes(9000, 77);
   const cases = [

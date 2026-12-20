@@ -51,7 +51,8 @@ Sources for the modem layer (vendor docs):
 - **Passphrase-authenticated exchange (PAKE)** — J-PAKE, OPAQUE, SPAKE2 (e.g. the J-PAKE paper,
   <https://www.dcs.warwick.ac.uk/~fenghao/files/J-PAKE-journal.pdf>) would avoid offline guessing and add forward
   secrecy, but needs a handshake and richer crypto than WebCrypto ships. Chosen for this version: passphrase → KDF
-  → AEAD, with an explicit offline-guessing warning and a "change passphrase" control. PAKE is listed as future work.
+  → AEAD, with an explicit offline-guessing warning and a "change passphrase" control. (v0.2 replaces typed
+  passphrases with generated six-word room codes and Change room — see §6.) PAKE is listed as future work.
 - **Why not RSA?** RSA-2048 ciphertexts/signatures are 256 B; the receipt frame is 48 B and a 4-symbol text frame
   is 128–320 B, so RSA would force bigger, slower frames, and RSA alone gives no confidentiality without hybrid
   encryption. ECDH P-256 or PAKE is the right "no shared secret" direction; for a shared-secret design, symmetric
@@ -100,3 +101,116 @@ Sources for the modem layer (vendor docs):
 | Photos | ≤ 420 px, JPEG, target 16 KB, cap 48 KB | quality bump from the earlier 14 KB/360 px target now that frames are larger |
 | Audio files (not recorded) | not supported | re-encoding arbitrary MP3/OGG to Opus needs WebCodecs/worker plumbing; voice notes cover the use case |
 | Brand | **Humgram** ("Sound is the wire.") | unique, unclaimed, warm; tin-can-string heritage fits the product |
+
+## 6. v0.2 addendum — room codes, badges and the rooms pass (2026-12-19)
+
+Collected during the Wave 0 research for v0.2. Sizes and licences of the word lists other than BIP-39, and the
+QR/`BarcodeDetector` support note, come from that survey; the BIP-39 facts are verified in the repo
+(`tests/rooms.test.mjs` checks the embedded list's SHA-256 against upstream, and `js/wordlist-bip39.LICENSE`
+carries the upstream notice). No new acoustic measurements were made for v0.2 — the modem, tiers and media limits
+from §1–§4 are unchanged.
+
+### 6.1 Word lists compared
+
+| List | Words | Bits per word | Words for ~66 bits | Licence | Notes |
+| --- | --- | --- | --- | --- | --- |
+| **BIP-39 English** (picked) | 2,048 | 11.0 | **6** (66 bits) | MIT (bitcoin/bips) | common English words; the first four letters tell words apart; the standard list wallets already use |
+| EFF short list | 1,296 | ≈ 10.3 | 7 (≈ 72 bits) | CC BY 3.0 (attribution) | 3–4 letter words, quick to type |
+| EFF long list | 7,776 | ≈ 12.9 | 6 (≈ 78 bits) | CC BY 3.0 (attribution) | longer, more memorable words |
+| PGP word list | 512 (256 even + 256 odd) | 8.0 | 9 (72 bits) | no clear permissive licence | two-syllable words meant for reading fingerprints aloud |
+
+Decision: BIP-39 English. MIT licence, no attribution burden in the UI, 11 bits per word gives a clean 66 bits at
+six words, and the list is unmodified upstream data we can hash-check in a test. The EFF lists are fine lists but
+add an attribution requirement and a different word count for the same security; the PGP list is built for reading
+aloud, not typing, and its licence is unclear.
+
+### 6.2 Why six words (66 bits), not five (55 bits)
+
+- Five words × 11 bits = 55 bits was the floor the Wave 0 research allowed. Six words = **66 bits**: 2,048× more
+  guesses for an offline attacker (2^65 on average instead of 2^54), for one more short word to read and type.
+- Each guess costs a full PBKDF2-HMAC-SHA256 evaluation (600,000 iterations per output block, and deriving 64 bytes
+  evaluates two blocks). 66 bits is out of reach for offline guessing, so there is no reason to sit on the floor.
+- The copy says six everywhere: Create always shows six words, Join rejects five or seven with "Enter all 6
+  words.", and the docs' examples use six.
+- Six lowercase words sit in a monospace label that wraps between words, so the longer code costs no layout change
+  at 375 px.
+
+### 6.3 Normalisation rules (`js/rooms.js`)
+
+| Input | Result |
+| --- | --- |
+| `Abandon ABILITY able about above absent` | accepted → `abandon ability able about above absent` |
+| spaces, tabs, newlines, `-`, `–`, `—`, `_`, `,` in any run between words (or around the ends) | treated as one separator; accepted |
+| fewer or more than 6 tokens | rejected: "Enter all 6 words." (checked before word validity) |
+| a token that is not a full list word (`aban`, `abandoned`, `zoooo`) | rejected: "Word N isn't a room word." (1-based, first bad token); the bad token is selected in the field |
+| non-ASCII letters, including look-alikes (`Kite`, Cyrillic `а`, `é`) | rejected by the same rule — the ASCII check runs before lowercasing, so Unicode folding cannot turn a look-alike into a list word |
+
+There is no fuzzy, prefix or edit-distance matching, and no Unicode normalisation step: the canonical form (six
+lowercase list words, single spaces) is the only string that reaches the KDF, so the same six words typed
+carelessly still open the same room.
+
+### 6.4 Badge derivation memo
+
+One PBKDF2 call, two halves:
+
+- `bytes[0..31]` → AES-256-GCM key (non-extractable; the buffer is zeroed after import).
+- `bytes[32..63]` (the tail) → never exposed; `badge = hex(SHA-256("humgram/v2 room badge" ‖ tail))[0..3]` (4 hex,
+  shown uppercase as `Room 7F3A`), `roomId = hex(SHA-256("humgram/v2 room id" ‖ tail))[0..15]` (16 hex, storage
+  only).
+
+Why this shape:
+
+- **Why split one PBKDF2 instead of deriving the badge from the key?** The badge is public (it is on screen), so
+  it must not be a function of key material. Taking it from the second half, with its own hash prefix, means the
+  public value and the AES key come from independent outputs of the same expensive derivation. The raw tail is
+  never returned from `js/crypto.js`; only the two truncated hashes leave the module.
+- **Why is the badge safe to show?** It is 16 bits and is used only for a human comparison. It is never used to
+  accept, reject or decrypt anything, so a collision between two different room codes (about 1 in 65,536 per
+  pair) cannot open a message — the wrong-room banner comes from frames that fail to open, not from badges.
+- **Does the badge or roomId help an attacker guess the code?** No: checking a guess against either value costs a
+  full PBKDF2 evaluation, exactly like checking it against a recorded frame's GCM tag — and the tag check is
+  stronger (128-bit) and no more expensive. The roomId is 64 bits, never displayed, and only readable by someone
+  who already has the plaintext history beside it in `localStorage`.
+- **What about the KDF cache?** Caching avoids a second 600k derivation when the same code is derived twice.
+  Cache keys are `hex(SHA-256("humgram/v2 cache key" ‖ UTF-8(code)))`, the full 64-hex digest, so the cache never
+  holds the plaintext code; `forgetKeys()` clears it (Change room, failed gate attempt).
+- **PBKDF2 split safety.** PBKDF2's output blocks are separate HMAC chains (`F(P, S, c, 1)`, `F(P, S, c, 2)`, …),
+  so the two halves are computationally independent; hashes of the second half reveal nothing about the first.
+  The domain prefixes (`"humgram/v2 room badge"`, `"humgram/v2 room id"`, `"humgram/v2 cache key"`) are distinct
+  and none is a prefix of another, so no output can be reused as another. `deriveBits(512)` evaluates two PBKDF2
+  blocks instead of one; an attacker's per-guess cost doubles with it.
+
+### 6.5 QR hand-off — backlog, not in v0.2
+
+Typing six words works in every browser today, so QR pairing waits. Candidates from the Wave 0 survey:
+
+- **Encoder:** `qr-creator` (MIT, ≈ 12 KB) or `uqr` (MIT, ≈ 27.5 KB). Either would be a vendored copy, not a
+  runtime dependency; the QR would carry the canonical six-word code (no URL, same rule as Share).
+- **Scanner:** the browser `BarcodeDetector` API (MDN: <https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector>)
+  was, as surveyed in Wave 0, available on Android Chrome only — not on iOS Safari or Firefox. A scan button would
+  therefore need the typed/pasted path as the primary one everywhere else.
+
+### 6.6 Prior art (room codes and offline messengers)
+
+Wave 0 surveyed these projects alongside the room-code work. Links are the projects' public pages/repositories
+(not re-fetched while writing this addendum):
+
+| Project | What it is | What we took / didn't take |
+| --- | --- | --- |
+| **bono.chat** — <https://bono.chat> | live web chat that pairs with a room code plus a spoken secret, shows a five-word confirmation code (SAS), and uses CPace with a relay | closest prior art for "a code that starts a room" — the survey recorded its room-code + spoken-secret flow and five-word control code. Unlike Humgram it needs a relay/server and voice, and is chat-only; our six words are the whole secret and everything stays acoustic |
+| **Magic Wormhole** — <https://github.com/magic-wormhole/magic-wormhole> (docs: <https://magic-wormhole.readthedocs.io/>) | one side shows a short human-readable code, the other types it; the code bootstraps a PAKE (SPAKE2) | the "one phone shows a code, the other phone types it" pattern. We keep a handshake-free offline KDF and no server; PAKE stays future work |
+| **PairDrop** — <https://pairdrop.net/> (source: <https://github.com/schlagmichdoch/PairDrop>) | browser file sharing on the local network; no install, no account, plain friendly UI | zero-install, plain-worded onboarding; not its pairing model (we need a shared secret, not just proximity) |
+| **bitchat** — <https://github.com/permissionlesstech/bitchat> | BLE mesh chat with no accounts or internet | casual, direct naming and copy for an offline messenger |
+| **Briar** — <https://briarproject.org/> | peer-to-peer messenger over Tor or local mesh | calm, exact privacy claims instead of cyber-neon |
+
+### 6.7 Decisions driven by Wave 0 (T0.1–T0.5)
+
+| Decision | Driven by | Why |
+| --- | --- | --- |
+| Generated six-word room codes; no typed passphrases | T0.4, Wave 0 | 66 random bits beat a human-invented passphrase; one phone creates, the other joins |
+| Cut the custom-secret field from the gate | T0.1, T0.3 | a second way to enter a secret adds a decision on first run; room codes are passphrases, and Change room makes a fresh code |
+| "Your name" replaces "Call sign" | T0.1, T0.2, T0.3 | "call sign" is radio jargon and collided with the modem's fixed preamble call sign `HUMGRAM`; the field is optional, blank = Guest, 24 UTF-8 bytes measured in bytes everywhere (fixes the UTF-16 `.length` mismatch) |
+| Uniform `% 2048` generation from the BIP-39 list | T0.4 | 65,536 = 2,048 × 32, so modulo is exactly uniform without rejection sampling |
+| Badge = 4-hex fingerprint both phones show; banner never claims "wrong key" | T0.1 | the badge is a human comparison only (16 bits, never a security decision); the banner reports what this phone observed (heard, couldn't open), shows `Room ····` for the peer, and is throttled to once per 8 s |
+| Per-room history keyed by 16-hex roomId; legacy history set aside in `earlier` | T0.1, Wave 0 | switching rooms must not mix histories; old `humgram.v2.history` is preserved (never shown) rather than dropped; the code is never a storage key |
+| Taste pass without a rebrand (custom voice player, listening ribbon, 980 px desktop, one Save) | T0.5 | native audio chrome, low-contrast meta text, centred sonar art and competing Settings actions were the flagged craft gaps; mark, palette, air strip and bubbles stay |

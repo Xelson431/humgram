@@ -12,7 +12,7 @@ export const INNER_HEADER_LEN = 18;
 export const INNER_MAGIC0 = 0x48; // "H"
 export const INNER_MAGIC1 = 0x47; // "G"
 export const INNER_VERSION = 2;
-export const NAME_MAX = 9;
+export const NAME_MAX = 24; // UTF-8 bytes; older v2 builds capped at 9 and drop longer names
 export const WIRE_OVERHEAD = 12 + 16; // AES-GCM IV + tag
 export const FRAME_OVERHEAD = WIRE_OVERHEAD + INNER_HEADER_LEN + 1; // + one name-length byte: 47 bytes
 export const MAX_TOTAL = 65000;
@@ -141,12 +141,20 @@ const EMPTY = new Uint8Array(0);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+// UI helper: coerce to string, strip Unicode Cc/Cf chars, trim, and measure UTF-8 bytes for the NAME_MAX gate.
+// Empty stays "" here; callers display "Guest". No case folding.
+export function cleanDisplayName(raw) {
+  const name = String(raw ?? "").replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
+  const bytes = encoder.encode(name).length;
+  return { name, bytes, tooLong: bytes > NAME_MAX };
+}
+
 // Lays out an inner frame (header + name + data + zero pad) into ctLen bytes.
 export function buildInner(frame, ctLen) {
   const type = frame.type;
   const nameBytes = encoder.encode(frame.name || "");
   const data = frame.data || EMPTY;
-  if (nameBytes.length > NAME_MAX) throw new Error("name too long");
+  if (nameBytes.length > NAME_MAX) throw new Error(`name of ${nameBytes.length} UTF-8 bytes exceeds ${NAME_MAX}`);
   if (type === TYPE.RECEIPT && (nameBytes.length || data.length)) throw new Error("receipt carries no name or data");
   if (type !== TYPE.RECEIPT && type !== TYPE.TEXT && type !== TYPE.PHOTO && type !== TYPE.VOICE) throw new Error("bad frame type");
   const need = INNER_HEADER_LEN + nameBytes.length + data.length;
@@ -264,8 +272,10 @@ export class OutgoingJob {
     this.type = type;
     this.payload = payload;
     this.name = name || "";
+    this.nameLen = encoder.encode(this.name).length; // wire length is UTF-8 bytes, never UTF-16 .length
+    if (this.nameLen > NAME_MAX) throw new Error(`name of ${this.nameLen} UTF-8 bytes exceeds ${NAME_MAX}`);
     this.tier = tierIndex;
-    this.plan = planMessage(tierIndex, payload.length, this.name.length);
+    this.plan = planMessage(tierIndex, payload.length, this.nameLen);
     this.chunkIdx = 0;
     this.attempts = 1; // sends of the current chunk at the current tier (including the one in flight)
     this.retries = 0; // timeouts + restarts; 0 means first-attempt delivery
@@ -308,7 +318,7 @@ export class OutgoingJob {
     if (this.attempts >= maxAttempts) {
       if (this.tier > 0) {
         this.tier--;
-        this.plan = planMessage(this.tier, this.payload.length, this.name.length);
+        this.plan = planMessage(this.tier, this.payload.length, this.nameLen);
         this.chunkIdx = 0;
         this.attempts = 1;
         return { ...this.currentAction(), degraded: true };
